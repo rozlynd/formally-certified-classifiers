@@ -26,11 +26,15 @@ Module EnumeratorsDefs (Import E : InputProblem).
 
     Inductive stateWf {s : Type} {init : s} {rec : Xp -> s -> s} : s -> Prop :=
     | initWf : stateWf init
-    | recordWf : forall X st, stateWf st -> stateWf (rec X st).
+    | recordWf : forall X st, isXp X -> stateWf st -> stateWf (rec X st).
+
+    Inductive Equal : Xp -> Xp -> Prop :=
+    | AXp_eq : forall X Y, S.Equal X Y -> Equal (isAXp X) (isAXp Y)
+    | CXp_eq : forall X Y, S.Equal X Y -> Equal (isCXp X) (isCXp Y).
 
     Inductive stateHasSeen {s : Type} {init : s} {rec : Xp -> s -> s} : Xp -> s -> Prop :=
-    | recordLast : forall X st,
-        @stateWf _ init rec st -> stateHasSeen X (rec X st)
+    | recordLast : forall X Y st,
+        @stateWf _ init rec st -> Equal X Y -> stateHasSeen X (rec Y st)
     | recordPrev : forall X Y st,
         @stateWf _ init rec st -> stateHasSeen X st -> stateHasSeen X (rec Y st).
 
@@ -213,6 +217,7 @@ Module Type EnumeratorOn (Import E : InputProblem).
     Axiom getComplete_2 : forall s X,
         @stateWf _ init record s ->
         get s = None ->
+        isXp X ->
         @stateHasSeen _ init record X s.
 
 End EnumeratorOn.
@@ -422,35 +427,107 @@ Module MakeEnumerator   (Import E_ : InputProblem)
         | apply FdAXp.findAXpSound, XpDual_compl_of_not_WCXp_is_WAXp, HS ].
     Qed.
 
+    Definition mayComeFrom (X : Xp) (seed : S.t) :=
+        match X with
+        | isAXp X => S.Subset X (S.compl seed)
+        | isCXp X => S.Subset X seed
+        end.
+
+    Lemma stateHasSeen_sat :
+        forall s seed X,
+            It.sat seed s ->
+            mayComeFrom X seed ->
+            ~ @stateHasSeen _ init record X s.
+    Proof.
+        intros s seed X Hsat Hmay abs;
+        induction abs as [ X Y s _ Heq | X Y s _ _ IH ].
+        -   destruct Heq;
+                try (apply It.sat_block_down in Hsat as (_ & abs);
+                    apply abs; rewrite <- FP.compl_compl, <- FP.Subset_compl, <- H; apply Hmay);
+                try (apply It.sat_block_up in Hsat as (_ & abs);
+                    apply abs; rewrite <- H; apply Hmay).
+        -   destruct Y;
+                try (apply It.sat_block_down in Hsat as (Hsat & _);
+                    now apply IH);
+                try (apply It.sat_block_up in Hsat as (Hsat & _);
+                    now apply IH).
+    Qed.
+
     Theorem getComplete_1 :
         forall s X, get s = Some X -> @stateHasSeen _ init record X s -> False.
     Proof.
-        intros s X Hget abs; unfold get in Hget;
-        destruct (It.pick s) as [ S |] eqn:Hsat; try discriminate Hget;
+        intros s X Hget; unfold get in Hget;
+        destruct (It.pick s) as [ seed |] eqn:Hsat; try discriminate Hget;
         apply It.pick_sat in Hsat;
-        destruct (Chk.checkWCXpSound S) as [HWXp | HWXp];
+        apply stateHasSeen_sat with (seed := seed); try assumption;
+        destruct (Chk.checkWCXpSound seed) as [HWXp | HWXp];
         inversion Hget as [HX];
-        induction abs as [X s Hwfs | X Y s Hwfs abs IH];
-            try (
-                destruct Y;
-                try apply It.sat_block_down in Hsat;
-                try apply It.sat_block_up in Hsat;
-                destruct Hsat; apply IH; try assumption
-            );
-        rewrite <- HX in Hsat;
-        try apply It.sat_block_down in Hsat;
-        try apply It.sat_block_up in Hsat;
-        destruct Hsat as (Hsat & H).
-        -   apply H, FdCXp.findCXpSane.
-        -   apply H, FP.Subset_compl; rewrite FP.compl_compl;
-            apply FdAXp.findAXpSane.
+        [ apply FdCXp.findCXpSane
+        | apply FdAXp.findAXpSane ].
+    Qed.
+
+    Definition node (X : Xp) :=
+        match X with
+        | isAXp X => S.compl X
+        | isCXp X => X
+        end.
+
+    Lemma seenOrSat :
+        forall s X,
+            @stateWf _ init record s ->
+            isXp X ->
+            @stateHasSeen _ init record X s \/ It.sat (node X) s.
+    Proof.
+        intros s X Hwf HXpX;
+        induction Hwf as [| Y s HXpY Hwf IH ];
+            try (right; now apply It.sat_init);
+        destruct IH as [ Hseen | Hsat ];
+            try (left; now constructor);
+        destruct X as [X | X]; destruct Y as [Y | Y].
+        -   (* AXp X + AXp Y -> minimality of X *)
+            destruct HXpX as (HXWXp & HXMin); specialize HXMin with Y;
+            destruct HXpY as (HYWXp & _);
+            destruct (S.eq_dec Y X) as [Heq | Hneq];
+                try (left; constructor; try assumption; now constructor);
+            right; apply It.sat_block_down; split; try assumption;
+            intros abs; simpl in abs; rewrite <- FP.Subset_compl in abs;
+            apply Hneq, HXMin; assumption.
+        -   (* AXp X + CXp Y -> monotonicity and duality *)
+            right; apply It.sat_block_up; split; try assumption;
+            destruct HXpX as (HXWXp & _);
+            destruct HXpY as (HYWXp & _);
+            intros abs;
+            apply XpDual_uncompl_of_WCXp_is_not_WAXp with X; try assumption;
+            apply WCXp_monotonic with Y; assumption.
+        -   (* CXp X + AXp Y -> monotonicity and duality *)
+            right; apply It.sat_block_down; split; try assumption;
+            destruct HXpX as (HXWXp & _);
+            destruct HXpY as (HYWXp & _);
+            intros abs;
+            apply XpDual_uncompl_of_WCXp_is_not_WAXp with Y; try assumption;
+            apply WCXp_monotonic with X; assumption.
+        -   (* CXp X + CXp Y -> minimality of X *)
+            destruct HXpX as (HXWXp & HXMin); specialize HXMin with Y;
+            destruct HXpY as (HYWXp & _);
+            destruct (S.eq_dec Y X) as [Heq | Hneq];
+                try (left; constructor; try assumption; now constructor);
+            right; apply It.sat_block_up; split; try assumption;
+            intros abs; simpl in abs;
+            apply Hneq, HXMin; assumption.
     Qed.
 
     Theorem getComplete_2 :
         forall s X,
             @stateWf _ init record s ->
             get s = None ->
+            isXp X ->
             @stateHasSeen _ init record X s.
-    Admitted.
+    Proof.
+        intros s X Hwf Hget HXp; unfold get in Hget;
+        destruct (It.pick s) as [ seed |] eqn:Hunsat;
+            try (destruct (Chk.checkWCXpSound seed); discriminate Hget);
+        destruct (seenOrSat s X); try assumption;
+        exfalso; eapply It.pick_unsat in Hunsat; apply Hunsat, H.
+    Qed.
 
 End MakeEnumerator.
