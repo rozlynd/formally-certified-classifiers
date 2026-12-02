@@ -76,6 +76,6 @@ let pp_print_literal pp_value ff (v, pol) =
 let pp_print_clause pp_value =
   pp_print_list ~pp_sep:(fun ff () -> pp_print_string ff " \\/ ") (pp_print_literal pp_value)
 
-let pp_cnf pp_value =
+let pp_print_cnf pp_value =
   pp_print_list ~pp_sep:(fun ff () -> pp_print_string ff " /\\ ") (fun ff c -> fprintf ff "@[(@ %a@ )@]" (pp_print_clause pp_value) c)
 
