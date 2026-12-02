@@ -12,7 +12,7 @@ _This project is a work in progress._ We support the following models of classif
 
 | Classifier | Extract One _AXp_ | Extract One _CXp_ | Extract All |
 |:-----------|:-----------------:|:-----------------:|:-----------:|
-| Decision Trees | ✅ | ✅ | ❌ |
+| Decision Trees | ✅ | ✅ | ✅ |
 | Random Forests | ❌ | ❌ | ❌ |
 | _Monotonic_* | ❌ | ❌ | ❌ |
 
