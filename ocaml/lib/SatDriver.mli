@@ -1,4 +1,4 @@
-open Extracted
+open ESat
 
-module MakeSatSolver : Sat.SatSolver
+module MakeSatSolver : SatSolver
 

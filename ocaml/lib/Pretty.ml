@@ -1,10 +1,9 @@
 open Format
 
-open Extracted
-open Utils
-open Features
-open DT 
-open CNF
+open EUtils
+open EFeatures
+open EDT
+open ECNF
 
 (* Utils *)
 

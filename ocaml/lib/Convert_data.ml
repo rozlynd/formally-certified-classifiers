@@ -1,8 +1,8 @@
 
 open Dttxt.Parsing_utils
-open Extracted.DT
-open Extracted.Features
-open Extracted.Utils
+open EDT
+open EFeatures
+open EUtils
 
 let set_of_string_list l =
   List.fold_right StringSet.add l StringSet.empty

@@ -6,9 +6,8 @@ open FileWrapper
 open SatDriver
 open Pretty
 
-open Extracted
-open DTXp
-open Explainers
+open EDTXp
+open EExplainers
 
 type mode = AXp | CXp | All
 

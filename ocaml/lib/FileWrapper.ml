@@ -1,12 +1,12 @@
 open Dttxt.Parse_file
 open Dttxt.Parsing_utils
 
-open Extracted.Utils
-open Extracted.Features
-open Extracted.Xp
-open Extracted.Explainers
-open Extracted.DT
-open Extracted.DTXp
+open EUtils
+open EFeatures
+open EXp
+open EExplainers
+open EDT
+open EDTXp
 
 open Convert_data
 
@@ -74,7 +74,7 @@ module MakeDTInputProblem (FTD:FeatureTreeData) (VD:VectorData) : DTInputProblem
 
   let eval = Dt.eval
 
-  let to_fin = to_fin' n
+  let to_fin = to_fin n
 
   let k = tree_from_parsing to_fin FTD.parsed_tree
 

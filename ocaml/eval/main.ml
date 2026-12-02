@@ -5,10 +5,9 @@ open FileWrapper
 open SatDriver
 open Pretty
 
-open Extracted
-open Utils
-open DTXp
-open Explainers
+open EUtils
+open EDTXp
+open EExplainers
 
 let _ERR : string = "log"
 let _OUT : string = "results.txt"

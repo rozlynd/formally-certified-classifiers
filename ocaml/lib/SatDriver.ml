@@ -1,8 +1,8 @@
-open Extracted
-open CNF
-open Utils
 open Satwrapper
-open Explainers
+open EUtils
+open ECNF
+open EExplainers
+open ESat
 
 (** clause_to_int_array : fin clause -> int literal array *)
 let clause_to_int_literal_array c =
@@ -19,7 +19,7 @@ let sat_setup n f solver =
   List.iter solver#add_clause_array (List.init n (fun i -> Array.of_list [ Po i; Ne i ]));
   List.iter solver#add_clause_array (List.map clause_to_int_literal_array f)
 
-module MakeSatSolver : Sat.SatSolver =
+module MakeSatSolver : SatSolver =
  struct
   type ans =
   | SAT of fin assignment
