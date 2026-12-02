@@ -16,14 +16,6 @@ module ExplainersDefs =
  struct
  end
 
-module EnumeratorsDefs =
- functor (E:InputProblem) ->
- struct
-  type coq_Xp =
-  | Coq_isAXp of E.S.t
-  | Coq_isCXp of E.S.t
- end
-
 module type AXpFinder =
  sig
   module E :
@@ -158,6 +150,14 @@ module MakeCXpFinder =
 
   let findCXpSane =
     __
+ end
+
+module EnumeratorsDefs =
+ functor (E:InputProblem) ->
+ struct
+  type coq_Xp =
+  | Coq_isAXp of E.S.t
+  | Coq_isCXp of E.S.t
  end
 
 module type Enumerator =

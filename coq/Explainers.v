@@ -4,41 +4,11 @@ Import ListNotations.
 
 From RFXP Require Import Utils Xp CNF Sat.
 
-(* Base definitions *)
 
 Module ExplainersDefs (Import E : InputProblem).
     Include ExplanationsDefs E.
 
 End ExplainersDefs.
-
-Module EnumeratorsDefs (Import E : InputProblem).
-    Include ExplainersDefs E.
-
-    Variant Xp : Type :=
-    | isAXp (X : S.t) : Xp
-    | isCXp (X : S.t) : Xp.
-
-    Definition isXp (X : Xp) : Prop :=
-        match X with
-        | isAXp X => AXp X
-        | isCXp X => CXp X
-        end.
-
-    Inductive stateWf {s : Type} {init : s} {rec : Xp -> s -> s} : s -> Prop :=
-    | initWf : stateWf init
-    | recordWf : forall X st, isXp X -> stateWf st -> stateWf (rec X st).
-
-    Inductive Equal : Xp -> Xp -> Prop :=
-    | AXp_eq : forall X Y, S.Equal X Y -> Equal (isAXp X) (isAXp Y)
-    | CXp_eq : forall X Y, S.Equal X Y -> Equal (isCXp X) (isCXp Y).
-
-    Inductive stateHasSeen {s : Type} {init : s} {rec : Xp -> s -> s} : Xp -> s -> Prop :=
-    | recordLast : forall X Y st,
-        @stateWf _ init rec st -> Equal X Y -> stateHasSeen X (rec Y st)
-    | recordPrev : forall X Y st,
-        @stateWf _ init rec st -> stateHasSeen X st -> stateHasSeen X (rec Y st).
-
-End EnumeratorsDefs.
 
 
 (* Find minimal explanations from a seed (eliminate redundant features) *)
@@ -196,6 +166,35 @@ End MakeCXpFinder.
 
 
 (* Enumerate explanations *)
+
+Module EnumeratorsDefs (Import E : InputProblem).
+    Include ExplainersDefs E.
+
+    Variant Xp : Type :=
+    | isAXp (X : S.t) : Xp
+    | isCXp (X : S.t) : Xp.
+
+    Definition isXp (X : Xp) : Prop :=
+        match X with
+        | isAXp X => AXp X
+        | isCXp X => CXp X
+        end.
+
+    Inductive stateWf {s : Type} {init : s} {rec : Xp -> s -> s} : s -> Prop :=
+    | initWf : stateWf init
+    | recordWf : forall X st, isXp X -> stateWf st -> stateWf (rec X st).
+
+    Inductive Equal : Xp -> Xp -> Prop :=
+    | AXp_eq : forall X Y, S.Equal X Y -> Equal (isAXp X) (isAXp Y)
+    | CXp_eq : forall X Y, S.Equal X Y -> Equal (isCXp X) (isCXp Y).
+
+    Inductive stateHasSeen {s : Type} {init : s} {rec : Xp -> s -> s} : Xp -> s -> Prop :=
+    | recordLast : forall X Y st,
+        @stateWf _ init rec st -> Equal X Y -> stateHasSeen X (rec Y st)
+    | recordPrev : forall X Y st,
+        @stateWf _ init rec st -> stateHasSeen X st -> stateHasSeen X (rec Y st).
+
+End EnumeratorsDefs.
 
 Module Type EnumeratorOn (Import E : InputProblem).
     Module Import Xp := EnumeratorsDefs E.

@@ -15,14 +15,6 @@ module ExplainersDefs :
  sig
  end
 
-module EnumeratorsDefs :
- functor (E:InputProblem) ->
- sig
-  type coq_Xp =
-  | Coq_isAXp of E.S.t
-  | Coq_isCXp of E.S.t
- end
-
 module type AXpFinder =
  sig
   module E :
@@ -362,6 +354,14 @@ module MakeCXpFinder :
  functor (E_:InputProblem) ->
  functor (Chk:WCXpChecker with module E = E_) ->
  CXpFinder with module E = E_
+
+module EnumeratorsDefs :
+ functor (E:InputProblem) ->
+ sig
+  type coq_Xp =
+  | Coq_isAXp of E.S.t
+  | Coq_isCXp of E.S.t
+ end
 
 module type Enumerator =
  sig
